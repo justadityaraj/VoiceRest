@@ -86,3 +86,21 @@ class Mixed(LPC):
             return None
         low, self.state = signal.sosfilt(self.lowpass, wet, zi=self.state)
         return (0.65 * x + 0.8 * low).astype(np.float32)
+
+
+class Split(LPC):
+    def __init__(self):
+        super().__init__()
+        self.lowpass = signal.butter(2, 1600, fs=48000, output="sos")
+        self.highpass = signal.butter(2, 1600, btype="highpass", fs=48000, output="sos")
+        self.low = np.zeros((len(self.lowpass), 2))
+        self.high = np.zeros((len(self.highpass), 2))
+
+    def step(self, x, decisions, render):
+        wet = super().step(x, decisions, render)
+        high, self.high = signal.sosfilt(self.highpass, x, zi=self.high)
+        if not render:
+            self.low.fill(0)
+            return None
+        low, self.low = signal.sosfilt(self.lowpass, wet, zi=self.low)
+        return (high + low).astype(np.float32)
