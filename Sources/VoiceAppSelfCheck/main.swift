@@ -3,6 +3,21 @@ import Foundation
 import VoiceAppCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments == ["--live"] || arguments == ["--live-soak"] || arguments == ["--listen"] {
+    do {
+        if arguments == ["--listen"] {
+            try Live.run(seconds: 10, generatedRate: nil)
+        } else if arguments == ["--live-soak"] {
+            try Live.run(seconds: 1800, generatedRate: 48000)
+        } else {
+            for rate in [44100.0, 48000.0] { try Live.run(seconds: 10, generatedRate: rate) }
+        }
+        exit(0)
+    } catch {
+        print("FAIL live · " + error.localizedDescription)
+        exit(1)
+    }
+}
 if arguments == ["--devices"] {
     for device in Device.all {
         print("\(device.name) · \(device.uid) · \(device.rate) Hz · \(device.frames) frames · in \(device.inputs) out \(device.outputs) · mic \(device.microphone)")
@@ -11,14 +26,19 @@ if arguments == ["--devices"] {
     print("Initial source \(mic.uid)")
     exit(0)
 }
-let faults = ["gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+if arguments == ["--soak"] {
+    let pass48 = BridgeCheck.simulate(rate: 48000, drift: 150, seconds: 1800)
+    let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
+    exit(pass48 && pass44 ? 0 : 1)
+}
+let faults = ["bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
     inject = nil
 } else if arguments.count == 2, arguments.first == "--inject", faults.contains(arguments[1]) {
     inject = arguments[1]
 } else {
-    print("Usage: VoiceAppSelfCheck [--devices | --offline | --inject <\(faults.joined(separator: "|"))>]")
+    print("Usage: VoiceAppSelfCheck [--devices | --live | --live-soak | --listen | --soak | --offline | --inject <\(faults.joined(separator: "|"))>]")
     exit(2)
 }
 
@@ -78,6 +98,10 @@ func run(_ mode: Processing) {
 
 print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
 for mode in Processing.allCases { run(mode) }
+for rate in [48000.0, 44100.0] {
+    let ok = BridgeCheck.simulate(rate: rate, drift: 150, seconds: 5, block: 128, fault: inject)
+    check(ok && BridgeCheck.toleratesLateBlock(inputRate: rate) && BridgeCheck.overrunMutes(), "bridge", rate, "Hz")
+}
 var usage = rusage()
 if getrusage(RUSAGE_SELF, &usage) == 0 {
     print(String(format: "Peak SelfCheck RSS %.2f MiB", Double(usage.ru_maxrss) / 1048576))

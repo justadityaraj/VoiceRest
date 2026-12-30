@@ -5,7 +5,8 @@ import VoiceAppCore
 final class App: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
 
-    private var capture: Capture?
+    private var feed: Feed?
+    private var timer: Timer?
     private let status = NSMenuItem(title: "Off", action: nil, keyEquivalent: "")
     private let toggle = NSMenuItem(title: "Turn On", action: #selector(enable), keyEquivalent: "")
     private var active = false
@@ -23,18 +24,27 @@ final class App: NSObject, NSApplicationDelegate {
             guard let self, self.active else { return }
             guard allowed else { self.stop(Permissions.denied); return }
             do {
-                let capture = try Capture(uid: source.uid, boost: 6, processing: .b)
-                try capture.start()
-                self.capture = capture
-                self.status.title = "Input only · " + source.name
+                let feed = try Feed(uid: source.uid, boost: 6, processing: .b)
+                try feed.start()
+                self.feed = feed
+                let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+                    guard let self, let feed = self.feed else { return }
+                    do {
+                        if try feed.check() { self.status.title = "Live · " + source.name + " → BlackHole 2ch" }
+                    } catch { self.stop(error.localizedDescription) }
+                }
+                self.timer = timer
+                RunLoop.main.add(timer, forMode: .common)
             } catch { self.stop(error.localizedDescription) }
         }
     }
 
     private func stop(_ message: String = "Off") {
         active = false
-        capture?.stop()
-        capture = nil
+        timer?.invalidate()
+        timer = nil
+        feed?.stop()
+        feed = nil
         toggle.title = "Turn On"
         status.title = message
     }
