@@ -5,6 +5,42 @@ import VoiceAppCore
 final class App: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
 
+    private var capture: Capture?
+    private let status = NSMenuItem(title: "Off", action: nil, keyEquivalent: "")
+    private let toggle = NSMenuItem(title: "Turn On", action: #selector(enable), keyEquivalent: "")
+    private var active = false
+
+    @objc private func enable() {
+        if active { stop(); return }
+        guard let source = Device.builtInMic else {
+            status.title = "Built-in microphone unavailable."
+            return
+        }
+        active = true
+        toggle.title = "Stop"
+        status.title = "Starting…"
+        Permissions.microphone { [weak self] allowed in
+            guard let self, self.active else { return }
+            guard allowed else { self.stop(Permissions.denied); return }
+            do {
+                let capture = try Capture(uid: source.uid, boost: 6, processing: .b)
+                try capture.start()
+                self.capture = capture
+                self.status.title = "Input only · " + source.name
+            } catch { self.stop(error.localizedDescription) }
+        }
+    }
+
+    private func stop(_ message: String = "Off") {
+        active = false
+        capture?.stop()
+        capture = nil
+        toggle.title = "Turn On"
+        status.title = message
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { stop() }
+
     static func main() {
         let app = NSApplication.shared
         let delegate = App()
@@ -17,7 +53,9 @@ final class App: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = VoiceAppCore.name
         let menu = NSMenu()
-        menu.addItem(withTitle: "Off", action: nil, keyEquivalent: "")
+        menu.addItem(status)
+        toggle.target = self
+        menu.addItem(toggle)
         menu.addItem(withTitle: "Quit VoiceApp", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
     }

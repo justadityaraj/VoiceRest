@@ -3,6 +3,14 @@ import Foundation
 import VoiceAppCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments == ["--devices"] {
+    for device in Device.all {
+        print("\(device.name) · \(device.uid) · \(device.rate) Hz · \(device.frames) frames · in \(device.inputs) out \(device.outputs) · mic \(device.microphone)")
+    }
+    guard let mic = Device.builtInMic, mic.available else { exit(1) }
+    print("Initial source \(mic.uid)")
+    exit(0)
+}
 let faults = ["gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
@@ -10,7 +18,7 @@ if arguments.isEmpty || arguments == ["--offline"] {
 } else if arguments.count == 2, arguments.first == "--inject", faults.contains(arguments[1]) {
     inject = arguments[1]
 } else {
-    print("Usage: VoiceAppSelfCheck [--offline | --inject <\(faults.joined(separator: "|"))>]")
+    print("Usage: VoiceAppSelfCheck [--devices | --offline | --inject <\(faults.joined(separator: "|"))>]")
     exit(2)
 }
 
