@@ -9,6 +9,7 @@ struct VATone {
     VABridge *bridge;
     double rate, clockRate, remainder, phase, step;
     _Atomic uint32_t minQueue, maxQueue;
+    _Atomic uint64_t pauseUntil;
     float samples[1024];
 };
 
@@ -30,6 +31,10 @@ void va_tone_destroy(VATone *s) { free(s); }
 uint32_t va_tone_min_queue(VATone *s) { return atomic_load(&s->minQueue); }
 uint32_t va_tone_max_queue(VATone *s) { return atomic_load(&s->maxQueue); }
 
+void va_tone_starve(VATone *s) {
+    atomic_store(&s->pauseUntil, va_bridge_stats(s->bridge).underruns + 1);
+}
+
 static OSStatus tone(void *context, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time,
                      UInt32 bus, UInt32 count, AudioBufferList *audio) {
     VATone *s = context;
@@ -39,6 +44,7 @@ static OSStatus tone(void *context, AudioUnitRenderActionFlags *flags, const Aud
         if (buffer->mData) memset(buffer->mData, 0, buffer->mDataByteSize);
     }
     *flags |= kAudioUnitRenderAction_OutputIsSilence;
+    if (va_bridge_stats(s->bridge).underruns < atomic_load(&s->pauseUntil)) return noErr;
     s->remainder += count * s->rate;
     uint32_t remaining = (uint32_t)(s->remainder / s->clockRate);
     s->remainder -= remaining * s->clockRate;

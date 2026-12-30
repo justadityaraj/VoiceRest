@@ -68,13 +68,4 @@ enum BridgeCheck {
         }
         return bridge.stats.underruns == 0 && bridge.stats.overruns == 0
     }
-
-    static func overrunMutes() -> Bool {
-        let bridge = ClockBridge(inputRate: 48000, outputRate: 48000, inputFrames: 128, outputFrames: 128)!
-        let input = [Float](repeating: 0.1, count: 512)
-        for _ in 0..<70 { bridge.write(input, frames: 512) }
-        var output = [Float](repeating: 1, count: 256)
-        bridge.read(into: &output, frames: 128)
-        return bridge.stats.overruns == 1 && !bridge.stats.ready && output.allSatisfy { $0 == 0 }
-    }
 }

@@ -27,6 +27,8 @@ package final class TestTone {
     package var minQueue: UInt32 { va_tone_min_queue(context) }
     package var maxQueue: UInt32 { va_tone_max_queue(context) }
 
+    package func starve() { va_tone_starve(context) }
+
     package func start() throws {
         try sink.start()
         do { try hal.start(input: false, callback: va_tone_callback(), context: context) }

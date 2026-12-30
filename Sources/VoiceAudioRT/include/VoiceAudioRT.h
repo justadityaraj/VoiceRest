@@ -37,6 +37,7 @@ AURenderCallback va_output_callback(void);
 
 typedef struct VATone VATone;
 VATone *va_tone_create(VAChain *chain, VABridge *bridge, double rate, double clockRate);
+void va_tone_starve(VATone *tone);
 void va_tone_destroy(VATone *tone);
 AURenderCallback va_tone_callback(void);
 uint32_t va_tone_min_queue(VATone *tone);

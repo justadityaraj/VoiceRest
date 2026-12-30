@@ -8,7 +8,7 @@ enum { taps = 24, phases = 256, capacity = 32768, mask = capacity - 1 };
 
 struct VABridge {
     _Atomic uint64_t write, read, underruns, overruns, frames;
-    _Atomic bool muted, ready;
+    _Atomic bool muted, ready, overflow;
     uint32_t target;
     double ratio, outputRate, fraction, smoothed, integral;
     float kernel[phases][taps];
@@ -46,12 +46,12 @@ void va_bridge_destroy(VABridge *s) { free(s); }
 void va_bridge_mute(VABridge *s) { atomic_store(&s->muted, true); }
 
 void va_bridge_write(VABridge *s, const float *input, uint32_t count) {
-    if (!count || atomic_load(&s->muted)) return;
+    if (!count || atomic_load(&s->muted) || atomic_load(&s->overflow)) return;
     uint64_t start = atomic_load_explicit(&s->write, memory_order_relaxed);
     uint64_t used = start - atomic_load_explicit(&s->read, memory_order_acquire);
     if (used + count > capacity) {
         atomic_fetch_add(&s->overruns, 1);
-        va_bridge_mute(s);
+        atomic_store(&s->overflow, true);
         return;
     }
     for (uint32_t i = 0; i < count; ++i) {
@@ -70,7 +70,19 @@ static double correction(VABridge *s, double available, uint32_t count) {
     return fmax(-0.002, fmin(0.002, 0.4 * s->smoothed + s->integral));
 }
 
+static void reprime(VABridge *s) {
+    atomic_store(&s->ready, false);
+    atomic_store(&s->read, atomic_load(&s->write));
+    s->fraction = s->smoothed = s->integral = 0;
+    atomic_store(&s->overflow, false);
+}
+
 void va_bridge_read(VABridge *s, float *stereo, uint32_t count) {
+    if (atomic_load(&s->overflow)) {
+        reprime(s);
+        memset(stereo, 0, 2 * count * sizeof(float));
+        return;
+    }
     uint64_t read = atomic_load_explicit(&s->read, memory_order_relaxed);
     uint64_t available = atomic_load_explicit(&s->write, memory_order_acquire) - read;
     if (atomic_load(&s->muted) || (!atomic_load(&s->ready) && available < s->target)) {
@@ -81,7 +93,7 @@ void va_bridge_read(VABridge *s, float *stereo, uint32_t count) {
     double position = s->fraction;
     if (position + step * count + taps > (double)available) {
         atomic_fetch_add(&s->underruns, 1);
-        va_bridge_mute(s);
+        reprime(s);
         memset(stereo, 0, 2 * count * sizeof(float));
         return;
     }
@@ -104,7 +116,7 @@ VAStats va_bridge_stats(VABridge *s) {
     uint64_t read = atomic_load(&s->read);
     uint64_t queued = atomic_load(&s->write) - read;
     return (VAStats){atomic_load(&s->frames), atomic_load(&s->underruns), atomic_load(&s->overruns),
-                     (uint32_t)queued, s->target, atomic_load(&s->ready) && !atomic_load(&s->muted)};
+                     (uint32_t)queued, s->target, atomic_load(&s->ready) && !atomic_load(&s->overflow) && !atomic_load(&s->muted)};
 }
 
 static OSStatus va_output(void *context, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time,
@@ -113,7 +125,7 @@ static OSStatus va_output(void *context, AudioUnitRenderActionFlags *flags, cons
     if (!audio || audio->mNumberBuffers != 1 || !audio->mBuffers[0].mData ||
         audio->mBuffers[0].mDataByteSize < 2 * count * sizeof(float)) {
         atomic_fetch_add(&s->underruns, 1);
-        va_bridge_mute(s);
+        reprime(s);
         return kAudio_ParamError;
     }
     va_bridge_read(s, audio->mBuffers[0].mData, count);

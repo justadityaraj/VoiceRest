@@ -4,7 +4,8 @@ import VoiceAppCore
 @main
 final class App: NSObject, NSApplicationDelegate {
     private var panel: Menu!
-    private var feed: Feed?
+    private var sending: Sending<Feed>?
+    private let alerts = Alerts()
     private var preview: PreviewSession?
     private var key: StopKey?
     private var timer: Timer?
@@ -84,7 +85,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     private func apply() {
-        if let settings { feed?.chain.set(boost: settings.boost, processing: settings.processing) }
+        if let settings { sending?.stream?.chain.set(boost: settings.boost, processing: settings.processing) }
         update()
     }
 
@@ -125,9 +126,13 @@ final class App: NSObject, NSApplicationDelegate {
                     try clip.start()
                     self.preview = clip
                 } else {
-                    let feed = try Feed(uid: settings.mic, boost: settings.boost, processing: settings.processing)
-                    try feed.start()
-                    self.feed = feed
+                    self.alerts.prepare()
+                    self.sending = Sending(start: { [weak self] in
+                        guard let settings = self?.settings else { throw AudioFault("No microphone selected.") }
+                        let feed = try Feed(uid: settings.mic, boost: settings.boost, processing: settings.processing)
+                        try feed.start()
+                        return feed
+                    }, notify: self.alerts.post)
                 }
                 let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
                 self.timer = timer
@@ -140,10 +145,15 @@ final class App: NSObject, NSApplicationDelegate {
     private func tick() {
         let previous = status
         do {
-            if let feed {
+            if let sending {
                 guard Device.output?.uid == output?.uid else { finish("Output changed. Check Speakers mode."); return }
-                status = try feed.check() ? "Live" : "Starting…"
-                if panel.visible { panel.meters(feed.peaks()) }
+                switch sending.poll() {
+                case .live: status = "Live"
+                case .starting: status = "Starting…"
+                case .retrying: status = "Reconnecting…"
+                case .stopped(let message): finish(message); return
+                }
+                if panel.visible { panel.meters(sending.stream?.peaks() ?? (0, 0)) }
             } else if let preview {
                 guard let label = try preview.step().status else { stop(); return }
                 status = label
@@ -159,8 +169,8 @@ final class App: NSObject, NSApplicationDelegate {
         timer?.invalidate()
         timer = nil
         key = nil
-        feed?.stop()
-        feed = nil
+        sending?.stop()
+        sending = nil
         preview = nil
         status = "Off"
         problem = message

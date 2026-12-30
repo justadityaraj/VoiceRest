@@ -8,8 +8,7 @@ public final class Feed {
     public var output: Device { sink.output }
     public var chain: Chain { capture.chain }
     public func peaks() -> (Float, Float) { capture.peaks() }
-    private var lastFrames: UInt64 = 0
-    private var lastActivity = ProcessInfo.processInfo.systemUptime
+    private var monitor = FeedMonitor()
 
     public init(uid: String, boost: Float, processing: Processing) throws {
         guard let source = Device.all.first(where: { $0.uid == uid && $0.microphone }) else {
@@ -25,21 +24,14 @@ public final class Feed {
         try sink.start()
         do { try capture.start() }
         catch { sink.stop(); throw error }
-        lastActivity = ProcessInfo.processInfo.systemUptime
+        monitor = FeedMonitor()
     }
 
     public func check() throws -> Bool {
-        guard capture.source.available && sink.output.available else { throw AudioFault("Audio route changed. Check devices and start again.") }
+        guard capture.source.available else { throw AudioFault("Microphone disconnected or changed.") }
+        guard sink.output.available else { throw AudioFault("BlackHole disconnected or changed.") }
         guard capture.error == 0 else { throw AudioFault("Mic failed (\(capture.error)). Check access and try again.") }
-        let stats = sink.bridge.stats
-        guard stats.underruns == 0 && stats.overruns == 0 else { throw AudioFault("Audio dropped out. Start again.") }
-        let now = ProcessInfo.processInfo.systemUptime
-        if stats.frames != lastFrames {
-            lastFrames = stats.frames
-            lastActivity = now
-        }
-        if now - lastActivity > 2 { throw AudioFault("No audio callbacks. Check microphone access and restart.") }
-        return stats.ready
+        return try monitor.check(sink.bridge.stats)
     }
 
     public func stop() {
