@@ -26,13 +26,16 @@ def public_inputs():
     return samples, text
 
 
+BREAKS = [(85, 115), (172, 258), (307, 365), (545, 575), (617, 662), (774, 803)]
+
+
 def material():
     samples, text = public_inputs()
     enrollment = np.concatenate([samples[i] for i in (2, 4, 15)])
     normal = samples[10]
     broken = normal.copy()
     air = whisper(normal, 34)
-    for start, end in [(85, 115), (172, 258), (307, 365), (545, 575), (617, 662), (774, 803)]:
+    for start, end in BREAKS:
         region = slice(start * HOP, end * HOP)
         broken[region] = air[region]
     reference = text[10].split(" ", 1)[1]
