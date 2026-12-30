@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 swift build -c release --product VoicerestSelfCheck
 check="$(swift build -c release --show-bin-path)/VoicerestSelfCheck"
 "$check" --offline
-for fault in speakers resume notify settings preview bridge gain peak delay silence click pause tail recovery finite work; do
+for fault in isolation speakers resume notify settings preview bridge gain peak delay silence click pause tail recovery finite work; do
     status=0
     log=$("$check" --inject "$fault") || status=$?
     if [[ $status != 1 || $(grep -c "^FAIL $fault " <<<"$log") != 2 || $(grep -c '^FAIL ' <<<"$log") != 2 ]]; then

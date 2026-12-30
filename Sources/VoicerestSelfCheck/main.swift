@@ -31,7 +31,7 @@ if arguments == ["--soak"] {
     let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
     exit(pass48 && pass44 ? 0 : 1)
 }
-let faults = ["speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+let faults = ["isolation", "speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
     inject = nil
@@ -107,7 +107,9 @@ func run(_ mode: Processing) {
 print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
 for mode in Processing.allCases { run(mode) }
 for rate in [48000.0, 44100.0] {
-    check(FeatureCheck.preview(outputRate: Int(rate), inject: inject == "preview"), "preview", rate, "Hz")
+    let preview = FeatureCheck.preview(outputRate: Int(rate), fault: inject)
+    check(preview.audio, "preview", rate, "Hz")
+    check(preview.isolated, "isolation", rate, "Hz")
     check(RecoveryCheck.resume(rate: rate, inject: inject == "resume"), "resume", rate, "Hz")
     check(RecoveryCheck.sustained(rate: rate, inject: inject == "notify") && RecoveryCheck.rebuild(rate: rate), "notify", rate, "Hz")
     let ok = BridgeCheck.simulate(rate: rate, drift: 150, seconds: 5, block: 128, fault: inject)

@@ -59,6 +59,7 @@ VAChain *va_chain_create(double rate, float boost, bool shaped, bool speakers) {
     return s;
 }
 
+uint32_t va_chain_delay(VAChain *s) { return s->length; }
 void va_chain_destroy(VAChain *s) { free(s); }
 
 static float compress(VAChain *s, float x) {

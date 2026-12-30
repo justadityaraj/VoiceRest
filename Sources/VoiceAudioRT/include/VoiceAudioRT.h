@@ -5,6 +5,7 @@
 
 typedef struct VAChain VAChain;
 VAChain *va_chain_create(double rate, float boost, bool shaped, bool speakers);
+uint32_t va_chain_delay(VAChain *chain);
 void va_chain_destroy(VAChain *chain);
 void va_chain_set(VAChain *chain, float boost, bool shaped, bool speakers);
 void va_chain_process(VAChain *chain, const float *input, float *output, uint32_t frames);
@@ -46,8 +47,10 @@ uint32_t va_tone_max_queue(VATone *tone);
 typedef struct VAClip VAClip;
 VAClip *va_clip_create(double sourceRate, double outputRate);
 void va_clip_destroy(VAClip *clip);
+void va_capture_process(VACapture *capture, float *samples, uint32_t count);
 void va_capture_preview(VACapture *capture, VAClip *clip);
 void va_clip_append(VAClip *clip, const float *samples, uint32_t frames);
+bool va_clip_prepare(VAClip *clip, VAChain *chain);
 void va_clip_play(VAClip *clip, float *stereo, uint32_t frames);
 uint32_t va_clip_recorded(VAClip *clip);
 uint32_t va_clip_played(VAClip *clip);

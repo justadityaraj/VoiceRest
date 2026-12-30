@@ -6,6 +6,7 @@ public final class PreviewSession {
     private let output: Device
     private let clip: OpaquePointer
     private var player: HAL?
+    private var drainUntil: TimeInterval?
     private var deadline: TimeInterval = 0
 
     public init(uid: String, boost: Float, processing: Processing, speakers: Bool = false, output: Device) throws {
@@ -26,7 +27,9 @@ public final class PreviewSession {
 
     public enum Phase {
         case recording(Int)
-        case playing(Int)
+        case original(Int)
+        case gap
+        case processed(Int)
         case done
     }
 
@@ -41,14 +44,21 @@ public final class PreviewSession {
         if recorded < Int(rate * 5) { return .recording(5 - Int(Double(recorded) / rate)) }
         if player == nil {
             capture.stop()
+            guard va_clip_prepare(clip, capture.chain.handle) else { throw AudioFault("Incomplete preview.") }
             let playback = try HAL(device: output, input: false, channels: 2)
             try playback.start(input: false, callback: va_preview_callback(), context: clip)
             player = playback
-            deadline = now + 7
+            deadline = now + 13
         }
         let played = Int(va_clip_played(clip))
-        if played >= Int(5 * output.rate) { return .done }
-        return .playing(5 - Int(Double(played) / output.rate))
+        let length = Int(5 * output.rate)
+        let second = length + Int(0.5 * output.rate)
+        if played < length { return .original(5 - Int(Double(played) / output.rate)) }
+        if played < second { return .gap }
+        if played < second + length { return .processed(5 - Int(Double(played - second) / output.rate)) }
+        if let drainUntil, now >= drainUntil { return .done }
+        if drainUntil == nil { drainUntil = now + 2 * Double(output.frames) / output.rate }
+        return .processed(0)
     }
 
     deinit {

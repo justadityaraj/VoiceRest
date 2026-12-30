@@ -131,7 +131,7 @@ final class Menu: NSObject, NSMenuDelegate {
         boost.submenu?.items.forEach { $0.state = $0.tag == value ? .on : .off }
         preview.isHidden = previewing
         preview.title = active ? "Stop & Hear Myself · 5s" : "Hear Myself · 5s"
-        destination.title = "Replay once · " + (output ?? "No output")
+        destination.title = "Original then Processed · " + (output ?? "No output")
     }
 
     func meters(_ values: (Float, Float)) {
