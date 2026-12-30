@@ -39,12 +39,14 @@ final class App: NSObject, NSApplicationDelegate {
     func refresh() {
         microphones = Device.all.filter(\.microphone)
         if micUID == nil { micUID = microphones.first(where: \.builtIn)?.uid }
-        if !active {
-            output = Device.output
-            settings = micUID.map { Settings(mic: $0, output: output?.uid ?? "", builtIn: output?.builtIn ?? true) }
-        }
+        if !active { selectOutput(Device.output) }
         panel.sources(microphones, selected: micUID)
         update()
+    }
+
+    private func selectOutput(_ device: Device?) {
+        output = device
+        settings = micUID.map { Settings(mic: $0, output: device?.uid ?? "", builtIn: device?.builtIn ?? true) }
     }
 
     private func update() {
@@ -118,9 +120,12 @@ final class App: NSObject, NSApplicationDelegate {
         Permissions.microphone { [weak self] allowed in
             guard let self, self.request == token else { return }
             guard allowed else { self.finish(Permissions.denied); return }
-            guard output.available, output.uid == Device.output?.uid else { self.finish("Output changed. Start again."); return }
             do {
                 if preview {
+                    guard output.available, output.uid == Device.output?.uid else {
+                        self.finish("Output changed. Preview discarded.")
+                        return
+                    }
                     let clip = try PreviewSession(uid: settings.mic, boost: settings.boost,
                                                   processing: settings.processing, speakers: settings.speakers, output: output)
                     try clip.start()
@@ -146,7 +151,11 @@ final class App: NSObject, NSApplicationDelegate {
         let previous = status
         do {
             if let sending {
-                guard Device.output?.uid == output?.uid else { finish("Output changed. Check Speakers mode."); return }
+                let current = Device.output
+                if current?.uid != output?.uid {
+                    selectOutput(current)
+                    apply()
+                }
                 switch sending.poll() {
                 case .live: status = "Live"
                 case .starting: status = "Starting…"
