@@ -64,6 +64,8 @@ Measurements use a 22.024 s mostly voiced reference reading on an M3 Pro with 18
 
 RSS includes interpreter, imports, model loading and earlier clips in the same worker. Metal figures are sampled driver allocations and can overlap RSS. Switching invoked the DSP on 533/2,203 hops and neural conversion on 129/276 chunks. Neither neural method met the 120 ms p95 target here. One WESPER CPU block exceeded the 200 ms ceiling. A lower neural delay would require less buffered context or faster inference, with a fresh intelligibility test.
 
+A second network-denied run reproduced all 56 decoded renders sample for sample and all 60 transcripts. Split switching on the reading measured 12.36 ms p95, 12.43 ms maximum and 1.21% of a core on repeat. Outliers moved between methods. Switched kNN-VC on CPU reached 215.59 ms on the interrupted public sentence in that run.
+
 ## Licences
 
 | Method | Code | Weights and disposition |
