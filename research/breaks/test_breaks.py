@@ -72,6 +72,13 @@ class TestBreaks(unittest.TestCase):
         self.assertEqual(edits([], ["a"]), 1)
         self.assertEqual(edits(["a"], []), 1)
 
+    def test_arguments(self):
+        from study import external
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(external(tmp), Path(tmp).resolve())
+        self.assertRaises(ValueError, external, __file__)
+
     def test_kit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
