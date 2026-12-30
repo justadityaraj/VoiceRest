@@ -31,7 +31,7 @@ if arguments == ["--soak"] {
     let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
     exit(pass48 && pass44 ? 0 : 1)
 }
-let faults = ["bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+let faults = ["settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
     inject = nil
@@ -51,6 +51,7 @@ func check(_ passed: Bool, _ gate: String, _ value: Double, _ units: String = ""
 
 func run(_ mode: Processing) {
     print("Chain \(mode.rawValue) · 48 kHz mono · +12 dB · variable 1 to 1024 frames")
+    check(FeatureCheck.settings(mode, inject: inject == "settings"), "settings", 6, "dB cap")
     let tone = Fixtures.render(Fixtures.tone(480000), mode, boost: inject == "gain" ? 18 : 12)
     let loudness = Levels.loudness(tone)
     check(abs(loudness + 20) <= 1, "gain", loudness, "LUFS")
@@ -99,6 +100,7 @@ func run(_ mode: Processing) {
 print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
 for mode in Processing.allCases { run(mode) }
 for rate in [48000.0, 44100.0] {
+    check(FeatureCheck.preview(outputRate: Int(rate), inject: inject == "preview"), "preview", rate, "Hz")
     let ok = BridgeCheck.simulate(rate: rate, drift: 150, seconds: 5, block: 128, fault: inject)
     check(ok && BridgeCheck.toleratesLateBlock(inputRate: rate) && BridgeCheck.overrunMutes(), "bridge", rate, "Hz")
 }

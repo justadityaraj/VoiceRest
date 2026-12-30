@@ -1,8 +1,12 @@
+import CoreAudio
 import VoiceAudioRT
 
 public final class BlackHoleSink {
     public static var device: Device? {
-        Device.all.first { $0.name == "BlackHole 2ch" && $0.outputs == 2 && $0.inputs == 2 && !$0.microphone }
+        Device.all.first {
+            $0.transport == kAudioDeviceTransportTypeVirtual && $0.name == "BlackHole 2ch" &&
+                $0.outputs == 2 && $0.inputs == 2
+        }
     }
 
     public static func reader() throws -> Capture {

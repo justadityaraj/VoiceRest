@@ -7,6 +7,7 @@ struct VACapture {
     AudioUnit unit;
     VAChain *chain;
     VABridge *bridge;
+    VAClip *clip;
     uint32_t capacity;
     _Atomic OSStatus error;
     _Atomic uint64_t frames;
@@ -54,9 +55,11 @@ static OSStatus va_input(void *context, AudioUnitRenderActionFlags *flags, const
     meter(&s->inputPeak, s->samples, count);
     va_chain_process(s->chain, s->samples, s->samples, count);
     meter(&s->outputPeak, s->samples, count);
-    if (s->bridge) va_bridge_write(s->bridge, s->samples, count);
+    if (s->clip) va_clip_append(s->clip, s->samples, count);
+    else if (s->bridge) va_bridge_write(s->bridge, s->samples, count);
     atomic_fetch_add(&s->frames, count);
     return noErr;
 }
 AURenderCallback va_input_callback(void) { return va_input; }
 void va_capture_connect(VACapture *s, VABridge *bridge) { s->bridge = bridge; }
+void va_capture_preview(VACapture *s, VAClip *clip) { s->clip = clip; }

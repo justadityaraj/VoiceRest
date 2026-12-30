@@ -41,3 +41,13 @@ void va_tone_destroy(VATone *tone);
 AURenderCallback va_tone_callback(void);
 uint32_t va_tone_min_queue(VATone *tone);
 uint32_t va_tone_max_queue(VATone *tone);
+
+typedef struct VAClip VAClip;
+VAClip *va_clip_create(double sourceRate, double outputRate);
+void va_clip_destroy(VAClip *clip);
+void va_capture_preview(VACapture *capture, VAClip *clip);
+void va_clip_append(VAClip *clip, const float *samples, uint32_t frames);
+void va_clip_play(VAClip *clip, float *stereo, uint32_t frames);
+uint32_t va_clip_recorded(VAClip *clip);
+uint32_t va_clip_played(VAClip *clip);
+AURenderCallback va_preview_callback(void);

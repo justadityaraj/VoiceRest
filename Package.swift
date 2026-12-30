@@ -8,7 +8,7 @@ let package = Package(
         .target(name: "VoiceAudioRT"),
         .target(name: "VoiceAppCore", dependencies: ["VoiceAudioRT"]),
         .executableTarget(name: "VoiceApp", dependencies: ["VoiceAppCore"]),
-        .executableTarget(name: "VoiceAppSelfCheck", dependencies: ["VoiceAppCore"])
+        .executableTarget(name: "VoiceAppSelfCheck", dependencies: ["VoiceAppCore", "VoiceAudioRT"])
     ],
     swiftLanguageModes: [.v5]
 )

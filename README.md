@@ -1,10 +1,14 @@
 # VoiceApp
 
-A local menu bar utility for macOS 14 or newer. Build it with Swift 6 and the Command Line Tools.
+Boost a microphone for a call on macOS 14 or later. This local test build uses a separately installed BlackHole 2ch. It starts off and stays on until you stop it, even when nobody is listening.
 
-```sh
-./scripts/build.sh
-open build/VoiceApp.app
-```
+1. Build with Swift 6 and the Command Line Tools. Run `./scripts/build.sh`, then `open build/VoiceApp.app`. The build runs offline checks first.
+2. Open the microphone icon in the menu bar. Check the MacBook microphone, leave **Speakers** on and start with **B**. Choose **Turn On** and allow microphone access.
+3. Once the menu says **Live**, choose **BlackHole 2ch** as the microphone in your call. Keep playback on your speakers. Keep BlackHole off system output. If it’s missing after installation, restart the Mac.
+4. Use **Stop Sending** or **⌥⇧⌘M** to close the feed. Call mute is separate. Other apps can also send sound to BlackHole.
 
-The build runs the offline checks first. VoiceApp opens in the menu bar with the microphone off.
+**B** applies gain and a peak limiter. **C** adds a high-pass filter, presence EQ and gentle compression. Use the slider or the Strength submenu. Strength is remembered per mic. Speakers limits boost to +6 dB to reduce echo risk. Turn it off for up to +18 dB on headphones. If a caller hears an echo, lower strength or return to the built-in mic.
+
+**Hear Myself** stops sending, records five seconds in memory, closes the mic and plays once on the displayed physical output. It returns to Off. Use Cancel Preview or the stop shortcut to discard it. Check your playback volume before starting. No audio files, network requests or analytics.
+
+For local verification, run `swift run -c release VoiceAppSelfCheck` or `./scripts/prove.sh` to exercise the failure cases. The optional `--soak` simulates clock drift offline.

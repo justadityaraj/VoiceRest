@@ -42,14 +42,17 @@ public struct Device {
     let transport: UInt32
 
     public var builtIn: Bool { transport == kAudioDeviceTransportTypeBuiltIn }
-    public var microphone: Bool {
+    private var physicalAudio: Bool {
         let physical = [kAudioDeviceTransportTypeBuiltIn, kAudioDeviceTransportTypeUSB,
                         kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
                         kAudioDeviceTransportTypeThunderbolt]
         let identity = (name + " " + uid).lowercased()
         let blocked = ["voiceapp", "blackhole", "loopback", "soundflower", "virtual"]
-        return inputs > 0 && physical.contains(transport) && !blocked.contains(where: identity.contains)
+        return physical.contains(transport) && !blocked.contains(where: identity.contains)
     }
+
+    public var microphone: Bool { inputs > 0 && physicalAudio }
+    public var canPreview: Bool { outputs == 2 && physicalAudio }
 
     init?(_ id: AudioDeviceID) {
         guard let uid = text(id, kAudioDevicePropertyDeviceUID),
