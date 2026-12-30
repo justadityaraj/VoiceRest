@@ -85,7 +85,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     private func apply() {
-        if let settings { sending?.stream?.chain.set(boost: settings.boost, processing: settings.processing) }
+        if let settings { sending?.stream?.chain.set(boost: settings.boost, processing: settings.processing, speakers: settings.speakers) }
         update()
     }
 
@@ -122,14 +122,14 @@ final class App: NSObject, NSApplicationDelegate {
             do {
                 if preview {
                     let clip = try PreviewSession(uid: settings.mic, boost: settings.boost,
-                                                  processing: settings.processing, output: output)
+                                                  processing: settings.processing, speakers: settings.speakers, output: output)
                     try clip.start()
                     self.preview = clip
                 } else {
                     self.alerts.prepare()
                     self.sending = Sending(start: { [weak self] in
                         guard let settings = self?.settings else { throw AudioFault("No microphone selected.") }
-                        let feed = try Feed(uid: settings.mic, boost: settings.boost, processing: settings.processing)
+                        let feed = try Feed(uid: settings.mic, boost: settings.boost, processing: settings.processing, speakers: settings.speakers)
                         try feed.start()
                         return feed
                     }, notify: self.alerts.post)

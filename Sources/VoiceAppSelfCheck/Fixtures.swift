@@ -7,8 +7,8 @@ enum Fixtures {
         (0..<count).map { amplitude * Float(sin(Double($0) * (2 * .pi * frequency / 48000))) }
     }
 
-    static func render(_ samples: [Float], _ mode: Processing, boost: Float = 12) -> [Float] {
-        let chain = Chain(rate: 48000, boost: boost, processing: mode)!
+    static func render(_ samples: [Float], _ mode: Processing, boost: Float = 12, speakers: Bool = false) -> [Float] {
+        let chain = Chain(rate: 48000, boost: boost, processing: mode, speakers: speakers)!
         var output = [Float](repeating: 0, count: samples.count)
         samples.withUnsafeBufferPointer { input in
             output.withUnsafeMutableBufferPointer { result in

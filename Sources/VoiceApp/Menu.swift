@@ -38,7 +38,7 @@ final class Menu: NSObject, NSMenuDelegate {
         configure(plain, "B   Gain + limiter", #selector(App.selectChain))
         configure(shaped, "C   Add EQ + compression", #selector(App.selectChain))
         shaped.tag = 1
-        configure(speakers, "Speakers · +6 dB limit", #selector(App.speakers))
+        configure(speakers, "Speakers · Bypass compression in C", #selector(App.speakers))
         menu.addItem(boost)
         slider.target = owner
         slider.action = #selector(App.adjust)
@@ -110,9 +110,10 @@ final class Menu: NSObject, NSMenuDelegate {
         for control in [plain, shaped, speakers, boost] { control.isEnabled = !previewing && settings != nil }
         plain.state = settings?.processing == .b ? .on : .off
         shaped.state = settings?.processing == .c ? .on : .off
+        shaped.title = settings?.speakers == true ? "C   Add EQ" : "C   Add EQ + compression"
         speakers.state = settings?.speakers == true ? .on : .off
         slider.isEnabled = !previewing && settings != nil
-        let maximum = Int(settings?.maximum ?? 6)
+        let maximum = Int(settings?.maximum ?? 18)
         let value = Int(settings?.boost ?? 0)
         slider.maxValue = Double(maximum)
         slider.integerValue = value

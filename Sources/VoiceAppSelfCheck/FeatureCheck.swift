@@ -33,12 +33,12 @@ enum FeatureCheck {
         let laptop = Settings(mic: "one", output: "built-in", builtIn: true, defaults: store)
         let second = Settings(mic: "two", output: "built-in", builtIn: true, defaults: store)
         let headphones = Settings(mic: "one", output: "wired", builtIn: false, defaults: store)
-        guard laptop.processing == .b && laptop.speakers && !headphones.speakers else { return false }
+        guard laptop.boost == 12 && laptop.processing == .b && laptop.speakers && !headphones.speakers else { return false }
         headphones.boost = 20
         laptop.processing = mode
         second.boost = 3
-        if inject { laptop.speakers = false }
-        return laptop.boost == 6 && headphones.boost == 18 && second.boost == 3 &&
+        if inject { laptop.boost = 6 }
+        return laptop.boost == 18 && headphones.boost == 18 && second.boost == 3 &&
             headphones.processing == mode && second.processing == .b
     }
 }

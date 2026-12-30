@@ -27,25 +27,27 @@ static Filter presence(double rate) {
 }
 
 struct VAChain {
-    _Atomic float requestedGain, requestedMix;
-    float gain, mix, ramp, attack, release, envelope;
+    _Atomic float requestedGain, requestedMix, requestedCompression;
+    float gain, mix, compression, ramp, attack, release, envelope;
     Filter hp, eq;
     float delay[384], ceilingGain, previous, current, fall, recovery;
     int length, cursor;
 };
 
-void va_chain_set(VAChain *s, float boost, bool shaped) {
+void va_chain_set(VAChain *s, float boost, bool shaped, bool speakers) {
     atomic_store(&s->requestedGain, powf(10, fminf(18, fmaxf(0, boost)) / 20));
     atomic_store(&s->requestedMix, shaped ? 1 : 0);
+    atomic_store(&s->requestedCompression, speakers ? 0 : 1);
 }
 
-VAChain *va_chain_create(double rate, float boost, bool shaped) {
+VAChain *va_chain_create(double rate, float boost, bool shaped, bool speakers) {
     if (!(rate >= 8000 && rate <= 192000)) return NULL;
     VAChain *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
-    va_chain_set(s, boost, shaped);
+    va_chain_set(s, boost, shaped, speakers);
     s->gain = atomic_load(&s->requestedGain);
     s->mix = atomic_load(&s->requestedMix);
+    s->compression = atomic_load(&s->requestedCompression);
     s->ramp = 1 - exp(-1 / (rate * 0.006));
     s->hp = highpass(rate);
     s->eq = presence(rate);
@@ -67,7 +69,7 @@ static float compress(VAChain *s, float x) {
     float above = logf(sqrtf(s->envelope) / threshold);
     float bent = above + halfKnee;
     float reduction = above >= halfKnee ? above : bent*bent / (4*halfKnee);
-    return x * expf(-0.5f * reduction);
+    return x * expf(-0.5f * s->compression * reduction);
 }
 
 static float limit(VAChain *s, float x) {
@@ -94,10 +96,12 @@ static float limit(VAChain *s, float x) {
 
 void va_chain_process(VAChain *s, const float *input, float *output, uint32_t frames) {
     float gain = atomic_load(&s->requestedGain), mix = atomic_load(&s->requestedMix);
+    float compression = atomic_load(&s->requestedCompression);
     for (uint32_t i = 0; i < frames; i++) {
         float x = isfinite(input[i]) ? fminf(4, fmaxf(-4, input[i])) : 0;
         s->gain += s->ramp * (gain - s->gain);
         s->mix += s->ramp * (mix - s->mix);
+        s->compression += s->ramp * (compression - s->compression);
         float plain = x * s->gain;
         float shaped = compress(s, filter(&s->eq, filter(&s->hp, x)) * s->gain);
         output[i] = limit(s, plain + (shaped - plain) * s->mix);

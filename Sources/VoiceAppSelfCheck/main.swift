@@ -31,7 +31,7 @@ if arguments == ["--soak"] {
     let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
     exit(pass48 && pass44 ? 0 : 1)
 }
-let faults = ["resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+let faults = ["speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
     inject = nil
@@ -51,7 +51,14 @@ func check(_ passed: Bool, _ gate: String, _ value: Double, _ units: String = ""
 
 func run(_ mode: Processing) {
     print("Chain \(mode.rawValue) · 48 kHz mono · +12 dB · variable 1 to 1024 frames")
-    check(FeatureCheck.settings(mode, inject: inject == "settings"), "settings", 6, "dB cap")
+    check(FeatureCheck.settings(mode, inject: inject == "settings"), "settings", 18, "dB maximum")
+    let signal = Fixtures.tone(24000, amplitude: 0.05)
+    let quiet = Fixtures.render(signal, mode, boost: 0, speakers: true).suffix(4800).map(abs).max()!
+    let loud = Fixtures.render(signal, mode, boost: inject == "speakers" ? 6 : 18, speakers: true).suffix(4800).map(abs).max()!
+    let gain = 20 * log10(Double(loud / quiet))
+    let compressed = Fixtures.render(signal, mode, boost: 18).suffix(4800).map(abs).max()!
+    let matches = mode == .b ? loud == compressed : loud > compressed * 1.3
+    check(matches && abs(gain - 18) < 0.01, "speakers", gain, "dB")
     let tone = Fixtures.render(Fixtures.tone(480000), mode, boost: inject == "gain" ? 18 : 12)
     let loudness = Levels.loudness(tone)
     check(abs(loudness + 20) <= 1, "gain", loudness, "LUFS")

@@ -10,12 +10,12 @@ public final class Feed {
     public func peaks() -> (Float, Float) { capture.peaks() }
     private var monitor = FeedMonitor()
 
-    public init(uid: String, boost: Float, processing: Processing) throws {
+    public init(uid: String, boost: Float, processing: Processing, speakers: Bool = false) throws {
         guard let source = Device.all.first(where: { $0.uid == uid && $0.microphone }) else {
             throw AudioFault("Microphone unavailable. Select a physical mic.")
         }
         sink = try BlackHoleSink(inputRate: source.rate, inputFrames: source.frames)
-        capture = try Capture(uid: uid, boost: boost, processing: processing)
+        capture = try Capture(uid: uid, boost: boost, processing: processing, speakers: speakers)
         guard source.available && source.rate == capture.source.rate else { throw AudioFault("Mic changed. Try again.") }
         va_capture_connect(capture.context, sink.bridge.handle)
     }

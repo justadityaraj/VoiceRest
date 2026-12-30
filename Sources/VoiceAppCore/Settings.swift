@@ -23,7 +23,7 @@ public struct Settings {
         nonmutating set { defaults.set(newValue, forKey: "speakers.\(output)") }
     }
 
-    public var maximum: Float { speakers ? 6 : 18 }
+    public var maximum: Float { 18 }
 
     public var boost: Float {
         get {

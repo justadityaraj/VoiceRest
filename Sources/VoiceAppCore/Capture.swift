@@ -6,15 +6,15 @@ public final class Capture {
     private let hal: HAL
     let context: OpaquePointer
 
-    public convenience init(uid: String, boost: Float, processing: Processing) throws {
+    public convenience init(uid: String, boost: Float, processing: Processing, speakers: Bool = false) throws {
         guard let device = Device.all.first(where: { $0.uid == uid && $0.microphone }) else {
             throw AudioFault("Microphone missing. Select a physical mic.")
         }
-        try self.init(device: device, boost: boost, processing: processing)
+        try self.init(device: device, boost: boost, processing: processing, speakers: speakers)
     }
 
-    init(device: Device, boost: Float, processing: Processing) throws {
-        guard let chain = Chain(rate: device.rate, boost: boost, processing: processing) else {
+    init(device: Device, boost: Float, processing: Processing, speakers: Bool = false) throws {
+        guard let chain = Chain(rate: device.rate, boost: boost, processing: processing, speakers: speakers) else {
             throw AudioFault("Unsupported microphone rate.")
         }
         source = device

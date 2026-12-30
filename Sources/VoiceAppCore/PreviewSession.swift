@@ -8,10 +8,10 @@ public final class PreviewSession {
     private var player: HAL?
     private var deadline: TimeInterval = 0
 
-    public init(uid: String, boost: Float, processing: Processing, output: Device) throws {
+    public init(uid: String, boost: Float, processing: Processing, speakers: Bool = false, output: Device) throws {
         guard output.canPreview else { throw AudioFault("Preview needs physical stereo speakers or headphones.") }
         self.output = output
-        capture = try Capture(uid: uid, boost: boost, processing: processing)
+        capture = try Capture(uid: uid, boost: boost, processing: processing, speakers: speakers)
         guard let clip = va_clip_create(capture.source.rate, output.rate) else {
             throw AudioFault("Could not allocate the preview.")
         }
