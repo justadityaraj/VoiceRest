@@ -1,4 +1,78 @@
+import Darwin
+import Foundation
 import VoiceAppCore
 
-precondition(VoiceAppCore.name == "VoiceApp")
+let arguments = Array(CommandLine.arguments.dropFirst())
+let faults = ["gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+let inject: String?
+if arguments.isEmpty || arguments == ["--offline"] {
+    inject = nil
+} else if arguments.count == 2, arguments.first == "--inject", faults.contains(arguments[1]) {
+    inject = arguments[1]
+} else {
+    print("Usage: VoiceAppSelfCheck [--offline | --inject <\(faults.joined(separator: "|"))>]")
+    exit(2)
+}
+
+var failures = [String]()
+func check(_ passed: Bool, _ gate: String, _ value: Double, _ units: String = "") {
+    let ok = passed && value.isFinite
+    print("\(ok ? "PASS" : "FAIL") \(gate) \(String(format: "%.6f", value)) \(units)")
+    if !ok { failures.append(gate) }
+}
+
+func run(_ mode: Processing) {
+    print("Chain \(mode.rawValue) · 48 kHz mono · +12 dB · variable 1 to 1024 frames")
+    let tone = Fixtures.render(Fixtures.tone(480000), mode, boost: inject == "gain" ? 18 : 12)
+    let loudness = Levels.loudness(tone)
+    check(abs(loudness + 20) <= 1, "gain", loudness, "LUFS")
+
+    let burst = Fixtures.tone(12000, amplitude: 0.99)
+    var limited = Fixtures.render(burst + [Float](repeating: 0, count: 2400), mode)
+    if inject == "peak" { limited = burst }
+    let peak = Levels.truePeak(limited)
+    check(peak <= -1, "peak", peak, "dBTP")
+
+    var pulse = [Float](repeating: 0, count: 1024)
+    pulse[128] = 0.01
+    var response = Fixtures.render(pulse, mode)
+    if inject == "delay" { response.insert(contentsOf: [Float](repeating: 0, count: 48), at: 0) }
+    let lag = Levels.delay(pulse, response) ?? -1
+    check((0...96).contains(lag), "delay", Double(lag), "frames")
+
+    let zeros = [Float](repeating: 0, count: 48000)
+    var silent = Fixtures.render(zeros, mode)
+    if inject == "silence" { silent[500] = 0.0001 }
+    check(silent.allSatisfy { $0 == 0 }, "silence", Double(silent.map(abs).max()!))
+    let soft = Fixtures.tone(9600, amplitude: 0.001)
+    var spaced = Fixtures.render(soft + zeros + soft, mode)
+    if inject == "pause" { spaced[32000] = 0.01 }
+    if inject == "tail" { spaced.replaceSubrange(57600..., with: zeros.prefix(9600)) }
+    let pause = spaced[24000..<57600].map(abs).max()!
+    check(pause < 1e-8, "pause", Double(pause))
+    let onset = spaced[57696..<57744].map(abs).max()!
+    let ending = spaced.suffix(96).map(abs).max()!
+    check(min(onset, ending) > 0.003, "tail", Double(min(onset, ending)))
+
+    var after = Fixtures.render(burst + zeros + soft, mode)
+    if inject == "recovery" { after = after.map { $0 * 0.1 } }
+    let recovered = Double(after.suffix(4800).map(abs).max()!) / Double(Fixtures.render(soft, mode).suffix(4800).map(abs).max()!)
+    check(abs(recovered - 1) < 0.02, "recovery", recovered, "ratio")
+
+    var sanitized = Fixtures.render([.nan, .infinity, -.infinity, .greatestFiniteMagnitude] + zeros + soft, mode)
+    if inject == "finite" { sanitized[0] = .nan }
+    check(sanitized.allSatisfy(\.isFinite) && sanitized.suffix(96).map(abs).max()! > 0.003, "finite", Double(sanitized.filter { !$0.isFinite }.count), "invalid")
+    let jump = Fixtures.switching(mode, inject == "click")
+    check(jump < 0.015, "click", jump, "max step")
+    let cpu = Fixtures.cpu(mode, inject == "work")
+    check(cpu > 0 && cpu < 5, "work", cpu, "% core over 120 s")
+}
+
+print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
+for mode in Processing.allCases { run(mode) }
+var usage = rusage()
+if getrusage(RUSAGE_SELF, &usage) == 0 {
+    print(String(format: "Peak SelfCheck RSS %.2f MiB", Double(usage.ru_maxrss) / 1048576))
+}
+guard failures.isEmpty else { exit(1) }
 print("VoiceAppSelfCheck passed")
