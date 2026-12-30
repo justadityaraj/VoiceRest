@@ -55,3 +55,10 @@ void va_clip_play(VAClip *clip, float *stereo, uint32_t frames);
 uint32_t va_clip_recorded(VAClip *clip);
 uint32_t va_clip_played(VAClip *clip);
 AURenderCallback va_preview_callback(void);
+
+typedef enum { VAQuiet, VAVoiced, VAWhispered } VAActivity;
+typedef struct { float history[240]; } VADetector;
+typedef struct { VAActivity activity; float pitchHz, confidence; } VADecision;
+
+void va_detector_reset(VADetector *detector);
+VADecision va_detect_48k(VADetector *detector, const float samples[480]);

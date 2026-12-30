@@ -110,6 +110,7 @@ func run(_ mode: Processing) {
 }
 
 print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
+check(DetectorCheck.run(), "detector", 10, "ms per decision")
 for mode in Processing.allCases { run(mode) }
 for rate in [48000.0, 44100.0] {
     let preview = FeatureCheck.preview(outputRate: Int(rate), fault: inject)
