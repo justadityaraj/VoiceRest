@@ -47,7 +47,7 @@ public struct Device {
                         kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
                         kAudioDeviceTransportTypeThunderbolt]
         let identity = (name + " " + uid).lowercased()
-        let blocked = ["voiceapp", "blackhole", "loopback", "soundflower", "virtual"]
+        let blocked = ["voicerest", "blackhole", "loopback", "soundflower", "virtual"]
         return physical.contains(transport) && !blocked.contains(where: identity.contains)
     }
 

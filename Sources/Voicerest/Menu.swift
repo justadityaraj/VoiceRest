@@ -1,5 +1,5 @@
 import AppKit
-import VoiceAppCore
+import VoicerestCore
 
 final class Menu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -53,7 +53,7 @@ final class Menu: NSObject, NSMenuDelegate {
         configure(preview, "Hear Myself", #selector(App.hearMyself))
         menu.addItem(self.destination)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit VoiceApp", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Voicerest", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
         for label in [title, detail, self.destination] { label.isEnabled = false }
@@ -98,9 +98,9 @@ final class Menu: NSObject, NSMenuDelegate {
         item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         item.button?.imagePosition = .imageLeading
         item.button?.title = previewing ? " " + String(status.prefix(while: { $0 != "·" })) : (active ? " " + status : "")
-        item.button?.toolTip = problem ?? "VoiceApp · " + status
-        item.button?.setAccessibilityLabel("VoiceApp, " + (problem ?? status))
-        title.title = VoiceAppCore.name + " · " + status
+        item.button?.toolTip = problem ?? "Voicerest · " + status
+        item.button?.setAccessibilityLabel("Voicerest, " + (problem ?? status))
+        title.title = VoicerestCore.name + " · " + status
         detail.title = problem ?? (active && !hotKey ? "Stop shortcut unavailable" : "")
         detail.isHidden = detail.title.isEmpty
         toggle.title = previewing ? "Cancel Preview" : (active ? "Stop Sending" : "Turn On")

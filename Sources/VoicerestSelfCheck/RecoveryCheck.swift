@@ -1,5 +1,5 @@
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 
 enum RecoveryCheck {
     private final class Probe: AudioStream {
@@ -74,7 +74,7 @@ enum RecoveryCheck {
         for (time, expected) in [(4.9, 1), (5.0, 2), (6.9, 2), (7.0, 3), (10.9, 3)] {
             guard run.poll(now: time) == .retrying, starts == expected, alerts.isEmpty else { return false }
         }
-        let message = "VoiceApp stopped sending: Microphone disconnected."
+        let message = "Voicerest stopped sending: Microphone disconnected."
         return run.poll(now: 11) == .stopped(message) && run.poll(now: 30) == .stopped(message) &&
             starts == 4 && alerts == [message]
     }

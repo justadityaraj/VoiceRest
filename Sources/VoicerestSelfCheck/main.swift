@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments == ["--live"] || arguments == ["--live-soak"] || arguments == ["--listen"] {
@@ -38,7 +38,7 @@ if arguments.isEmpty || arguments == ["--offline"] {
 } else if arguments.count == 2, arguments.first == "--inject", faults.contains(arguments[1]) {
     inject = arguments[1]
 } else {
-    print("Usage: VoiceAppSelfCheck [--devices | --live | --live-soak | --listen | --soak | --offline | --inject <\(faults.joined(separator: "|"))>]")
+    print("Usage: VoicerestSelfCheck [--devices | --live | --live-soak | --listen | --soak | --offline | --inject <\(faults.joined(separator: "|"))>]")
     exit(2)
 }
 
@@ -118,4 +118,4 @@ if getrusage(RUSAGE_SELF, &usage) == 0 {
     print(String(format: "Peak SelfCheck RSS %.2f MiB", Double(usage.ru_maxrss) / 1048576))
 }
 guard failures.isEmpty else { exit(1) }
-print("VoiceAppSelfCheck passed")
+print("VoicerestSelfCheck passed")

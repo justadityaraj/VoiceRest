@@ -1,5 +1,5 @@
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 import VoiceAudioRT
 
 enum FeatureCheck {
@@ -27,7 +27,7 @@ enum FeatureCheck {
     }
 
     static func settings(_ mode: Processing, inject: Bool) -> Bool {
-        let name = "VoiceAppSelfCheck." + UUID().uuidString
+        let name = "VoicerestSelfCheck." + UUID().uuidString
         guard let store = UserDefaults(suiteName: name) else { return false }
         defer { store.removePersistentDomain(forName: name) }
         let laptop = Settings(mic: "one", output: "built-in", builtIn: true, defaults: store)
@@ -37,8 +37,17 @@ enum FeatureCheck {
         headphones.boost = 20
         laptop.processing = mode
         second.boost = 3
+        let legacy = name + ".legacy"
+        defer { store.removePersistentDomain(forName: legacy) }
+        store.setPersistentDomain(["microphone": "two", "boost.two": 9, "chain.two": "C",
+                                   "speakers.wired": true, "unrelated": "skip"], forName: legacy)
+        Settings.migrate(defaults: store, from: legacy)
+        guard store.string(forKey: "microphone") == "two", store.object(forKey: "unrelated") == nil,
+              headphones.speakers, second.processing == .c, second.boost == 3 else { return false }
+        headphones.speakers = false
+        Settings.migrate(defaults: store, from: legacy)
         if inject { laptop.boost = 6 }
         return laptop.boost == 18 && headphones.boost == 18 && second.boost == 3 &&
-            headphones.processing == mode && second.processing == .b
+            headphones.processing == mode && !headphones.speakers
     }
 }

@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release --product VoiceAppSelfCheck
-check="$(swift build -c release --show-bin-path)/VoiceAppSelfCheck"
+swift build -c release --product VoicerestSelfCheck
+check="$(swift build -c release --show-bin-path)/VoicerestSelfCheck"
 "$check" --offline
 for fault in speakers resume notify settings preview bridge gain peak delay silence click pause tail recovery finite work; do
     status=0

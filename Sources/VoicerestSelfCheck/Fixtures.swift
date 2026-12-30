@@ -1,5 +1,5 @@
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 
 enum Fixtures {
     static let blocks = [128, 256, 13, 512, 1, 37, 64, 1024, 251]

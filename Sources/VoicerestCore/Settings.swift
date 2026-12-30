@@ -13,6 +13,17 @@ public struct Settings {
         self.defaults = defaults
     }
 
+    package static func migrate(defaults: UserDefaults = .standard, from domain: String = "com.adityarajsingh.VoiceApp") {
+        guard !defaults.bool(forKey: "migratedSettings"),
+              let previous = defaults.persistentDomain(forName: domain) else { return }
+        for (key, value) in previous where defaults.object(forKey: key) == nil {
+            if key == "microphone" || ["chain.", "boost.", "speakers."].contains(where: key.hasPrefix) {
+                defaults.set(value, forKey: key)
+            }
+        }
+        defaults.set(true, forKey: "migratedSettings")
+    }
+
     public var processing: Processing {
         get { defaults.string(forKey: "chain.\(mic)").flatMap(Processing.init) ?? .b }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "chain.\(mic)") }

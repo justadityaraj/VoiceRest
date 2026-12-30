@@ -1,5 +1,5 @@
 import AppKit
-import VoiceAppCore
+import VoicerestCore
 
 @main
 final class App: NSObject, NSApplicationDelegate {
@@ -21,6 +21,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     static func main() {
         let app = NSApplication.shared
+        Settings.migrate()
         let delegate = App()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)

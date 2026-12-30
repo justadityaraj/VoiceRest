@@ -1,5 +1,5 @@
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 
 enum Live {
     static func run(seconds: Int, generatedRate: Double?, forceDrops: Bool = false) throws {

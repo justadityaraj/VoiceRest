@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 
 enum Permissions {
-    static let denied = "Allow VoiceApp in System Settings → Privacy & Security → Microphone."
+    static let denied = "Allow Voicerest in System Settings → Privacy & Security → Microphone."
 
     static func microphone(_ reply: @escaping (Bool) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {

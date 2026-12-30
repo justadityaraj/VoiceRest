@@ -1,5 +1,5 @@
 import Foundation
-import VoiceAppCore
+import VoicerestCore
 
 enum BridgeCheck {
     static func simulate(rate: Double, drift: Double, seconds: Int, block: Int = 512, fault: String? = nil) -> Bool {

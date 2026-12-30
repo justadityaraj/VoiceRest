@@ -1,4 +1,4 @@
-import VoiceAppCore
+import VoicerestCore
 
 extension PreviewSession.Phase {
     var status: String? {

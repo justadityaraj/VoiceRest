@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "VoiceApp",
+    name: "Voicerest",
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "VoiceAudioRT"),
-        .target(name: "VoiceAppCore", dependencies: ["VoiceAudioRT"]),
-        .executableTarget(name: "VoiceApp", dependencies: ["VoiceAppCore"]),
-        .executableTarget(name: "VoiceAppSelfCheck", dependencies: ["VoiceAppCore", "VoiceAudioRT"])
+        .target(name: "VoicerestCore", dependencies: ["VoiceAudioRT"]),
+        .executableTarget(name: "Voicerest", dependencies: ["VoicerestCore"]),
+        .executableTarget(name: "VoicerestSelfCheck", dependencies: ["VoicerestCore", "VoiceAudioRT"])
     ],
     swiftLanguageModes: [.v5]
 )

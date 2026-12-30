@@ -76,7 +76,7 @@ package final class Sending<Stream: AudioStream> {
             stream = nil
             liveSince = nil
             guard attempts < 3 else {
-                let message = VoiceAppCore.name + " stopped sending: " + error.localizedDescription
+                let message = VoicerestCore.name + " stopped sending: " + error.localizedDescription
                 terminal = message
                 notify(message)
                 return .stopped(message)
