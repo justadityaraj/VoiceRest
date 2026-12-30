@@ -3,13 +3,14 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 enum { taps = 24, phases = 256, capacity = 32768, mask = capacity - 1 };
 
 struct VABridge {
-    _Atomic uint64_t write, read, underruns, overruns, frames;
+    _Atomic uint64_t write, read, underruns, overruns, frames, lastWrite;
     _Atomic bool muted, ready, overflow;
-    uint32_t target;
+    uint32_t target, timedBlock;
     double ratio, outputRate, fraction, smoothed, integral;
     float kernel[phases][taps];
     float ring[capacity + taps];
@@ -18,7 +19,8 @@ struct VABridge {
 VABridge *va_bridge_create(double inRate, double outRate, uint32_t inputBlock, uint32_t outputBlock) {
     if (!(inRate >= 8000 && inRate <= 192000 && outRate >= 8000 && outRate <= 192000)) return NULL;
     double ratio = inRate / outRate;
-    double schedulingReserve = ceil(0.5 * inputBlock);
+    bool timed = inRate == outRate && inputBlock >= outputBlock;
+    double schedulingReserve = ceil((timed ? 0.25 : 0.5) * inputBlock);
     double target = 2 * fmax(inputBlock, ceil(outputBlock * ratio)) + schedulingReserve + taps;
     if (target > capacity / 2 || !inputBlock || !outputBlock) return NULL;
     VABridge *s = calloc(1, sizeof(*s));
@@ -26,6 +28,7 @@ VABridge *va_bridge_create(double inRate, double outRate, uint32_t inputBlock, u
     s->ratio = ratio;
     s->outputRate = outRate;
     s->target = (uint32_t)target;
+    s->timedBlock = timed ? inputBlock : 0;
     double cutoff = 0.94 * fmin(1, 1 / ratio);
     for (int p = 0; p < phases; ++p) {
         double sum = 0;
@@ -59,11 +62,18 @@ void va_bridge_write(VABridge *s, const float *input, uint32_t count) {
         s->ring[index] = input[i];
         if (index < taps) s->ring[capacity + index] = input[i];
     }
+    if (s->timedBlock) atomic_store_explicit(&s->lastWrite, clock_gettime_nsec_np(CLOCK_UPTIME_RAW), memory_order_relaxed);
     atomic_store_explicit(&s->write, start + count, memory_order_release);
 }
 
 static double correction(VABridge *s, double available, uint32_t count) {
     double dt = count / s->outputRate;
+    if (s->timedBlock) {
+        uint64_t last = atomic_load_explicit(&s->lastWrite, memory_order_relaxed);
+        uint64_t now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+        double elapsed = now > last ? (now - last) * 1e-9 : 0;
+        available += fmin(s->timedBlock, elapsed * s->outputRate);
+    }
     double error = (available - s->target) / (s->ratio * s->outputRate);
     s->smoothed += fmin(1, dt / 0.5) * (error - s->smoothed);
     s->integral = fmax(-0.001, fmin(0.001, s->integral + 0.03 * dt * s->smoothed));

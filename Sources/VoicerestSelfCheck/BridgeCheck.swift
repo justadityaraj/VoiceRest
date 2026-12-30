@@ -2,8 +2,8 @@ import Foundation
 import VoicerestCore
 
 enum BridgeCheck {
-    static func simulate(rate: Double, drift: Double, seconds: Int, block: Int = 512, fault: String? = nil) -> Bool {
-        let outputFrames = 512
+    static func simulate(rate: Double, drift: Double, seconds: Int, block: Int = 512,
+                         outputFrames: Int = 512, fault: String? = nil) -> Bool {
         let bridge = ClockBridge(inputRate: 48000, outputRate: rate, inputFrames: block, outputFrames: outputFrames)!
         let processor = Chain(rate: 48000, boost: 12, processing: .b)!
         let cycle = Fixtures.tone(48000)

@@ -27,9 +27,14 @@ if arguments == ["--devices"] {
     exit(0)
 }
 if arguments == ["--soak"] {
-    let pass48 = BridgeCheck.simulate(rate: 48000, drift: 150, seconds: 1800)
+    var passed = true
+    for block in [256, 128, 512] {
+        if !BridgeCheck.simulate(rate: 48000, drift: 150, seconds: 1800, block: block, outputFrames: block) {
+            passed = false
+        }
+    }
     let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
-    exit(pass48 && pass44 ? 0 : 1)
+    exit(passed && pass44 ? 0 : 1)
 }
 let faults = ["isolation", "speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
