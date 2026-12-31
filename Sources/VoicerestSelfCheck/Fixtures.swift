@@ -3,12 +3,12 @@ import VoicerestCore
 
 enum Fixtures {
     static let blocks = [128, 256, 13, 512, 1, 37, 64, 1024, 251]
-    static func tone(_ count: Int, amplitude: Float = 0.03548134, frequency: Double = 1000) -> [Float] {
-        (0..<count).map { amplitude * Float(sin(Double($0) * (2 * .pi * frequency / 48000))) }
+    static func tone(_ count: Int, amplitude: Float = 0.03548134, frequency: Double = 1000, rate: Double = 48000) -> [Float] {
+        (0..<count).map { amplitude * Float(sin(Double($0) * (2 * .pi * frequency / rate))) }
     }
 
-    static func render(_ samples: [Float], _ mode: Processing, boost: Float = 12, speakers: Bool = false) -> [Float] {
-        let chain = Chain(rate: 48000, boost: boost, processing: mode, speakers: speakers)!
+    static func render(_ samples: [Float], _ mode: Processing, boost: Float = 12, speakers: Bool = false, rate: Double = 48000) -> [Float] {
+        let chain = Chain(rate: rate, boost: boost, processing: mode, speakers: speakers)!
         var output = [Float](repeating: 0, count: samples.count)
         samples.withUnsafeBufferPointer { input in
             output.withUnsafeMutableBufferPointer { result in
@@ -25,14 +25,24 @@ enum Fixtures {
         return output
     }
 
+    static func response(frequency: Double, rate: Int, inject: Bool) -> Double {
+        let input = tone(rate, amplitude: 0.01, frequency: frequency, rate: Double(rate))
+        let output = render(input, inject ? .b : .d, boost: 0, speakers: true, rate: Double(rate))
+        func power(_ signal: [Float]) -> Double {
+            signal.suffix(rate / 2).reduce(0.0) { $0 + Double($1) * Double($1) }
+        }
+        return 10 * log10(power(output) / power(input))
+    }
+
     static func switching(_ mode: Processing, _ inject: Bool) -> Double {
         let chain = Chain(rate: 48000, boost: 0, processing: mode)!
         let input = tone(48000, amplitude: 0.06, frequency: 140)
         var output = [Float](repeating: 0, count: input.count)
         input.withUnsafeBufferPointer { samples in
             output.withUnsafeMutableBufferPointer { result in
+                let modes = [mode] + Processing.allCases.filter { $0 != mode }
                 for i in 0..<20 {
-                    chain.set(boost: i % 2 == 0 ? 0 : 18, processing: i % 3 == 0 ? mode : (mode == .b ? .c : .b))
+                    chain.set(boost: i % 2 == 0 ? 0 : 18, processing: modes[i % modes.count])
                     chain.process(samples.baseAddress! + i*2400, into: result.baseAddress! + i*2400, count: 2400)
                 }
             }

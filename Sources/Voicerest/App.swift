@@ -64,8 +64,8 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     @objc func selectChain(_ item: NSMenuItem) {
-        guard !isPreview else { return }
-        settings?.processing = item.tag == 0 ? .b : .c
+        guard !isPreview, let processing = item.representedObject as? Processing else { return }
+        settings?.processing = processing
         apply()
     }
 
