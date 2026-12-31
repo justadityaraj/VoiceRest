@@ -11,6 +11,7 @@ final class Menu: NSObject, NSMenuDelegate {
     private let mic = NSMenuItem()
     private let plain = NSMenuItem()
     private let shaped = NSMenuItem()
+    private let clear = NSMenuItem()
     private let speakers = NSMenuItem()
     private let boost = NSMenuItem()
     private let preview = NSMenuItem()
@@ -37,8 +38,11 @@ final class Menu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         configure(plain, "B   Gain + limiter", #selector(App.selectChain))
         configure(shaped, "C   Add EQ + compression", #selector(App.selectChain))
-        shaped.tag = 1
-        configure(speakers, "Speakers · Bypass compression in C", #selector(App.speakers))
+        configure(clear, "D   Clear", #selector(App.selectChain))
+        plain.representedObject = Processing.b
+        shaped.representedObject = Processing.c
+        clear.representedObject = Processing.d
+        configure(speakers, "Speakers · Bypass compression in C and D", #selector(App.speakers))
         menu.addItem(boost)
         slider.target = owner
         slider.action = #selector(App.adjust)
@@ -107,9 +111,10 @@ final class Menu: NSObject, NSMenuDelegate {
         toggle.keyEquivalent = active && hotKey ? "m" : ""
         toggle.keyEquivalentModifierMask = [.command, .option, .shift]
         mic.isEnabled = !active
-        for control in [plain, shaped, speakers, boost] { control.isEnabled = !previewing && settings != nil }
+        for control in [plain, shaped, clear, speakers, boost] { control.isEnabled = !previewing && settings != nil }
         plain.state = settings?.processing == .b ? .on : .off
         shaped.state = settings?.processing == .c ? .on : .off
+        clear.state = settings?.processing == .d ? .on : .off
         shaped.title = settings?.speakers == true ? "C   Add EQ" : "C   Add EQ + compression"
         speakers.state = settings?.speakers == true ? .on : .off
         slider.isEnabled = !previewing && settings != nil

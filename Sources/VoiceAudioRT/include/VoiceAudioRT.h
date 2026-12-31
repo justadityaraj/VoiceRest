@@ -3,11 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef enum { VAChainB, VAChainC, VAChainD } VAProcessing;
 typedef struct VAChain VAChain;
-VAChain *va_chain_create(double rate, float boost, bool shaped, bool speakers);
+VAChain *va_chain_create(double rate, float boost, VAProcessing mode, bool speakers);
 uint32_t va_chain_delay(VAChain *chain);
 void va_chain_destroy(VAChain *chain);
-void va_chain_set(VAChain *chain, float boost, bool shaped, bool speakers);
+void va_chain_set(VAChain *chain, float boost, VAProcessing mode, bool speakers);
 void va_chain_process(VAChain *chain, const float *input, float *output, uint32_t frames);
 
 #include <AudioToolbox/AudioToolbox.h>

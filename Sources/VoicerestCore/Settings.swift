@@ -25,7 +25,7 @@ public struct Settings {
     }
 
     public var processing: Processing {
-        get { defaults.string(forKey: "chain.\(mic)").flatMap(Processing.init) ?? .b }
+        get { defaults.string(forKey: "chain.\(mic)").flatMap(Processing.init) ?? .d }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "chain.\(mic)") }
     }
 

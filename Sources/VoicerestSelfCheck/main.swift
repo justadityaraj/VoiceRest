@@ -36,7 +36,7 @@ if arguments == ["--soak"] {
     let pass44 = BridgeCheck.simulate(rate: 44100, drift: -150, seconds: 1800)
     exit(passed && pass44 ? 0 : 1)
 }
-let faults = ["isolation", "speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
+let faults = ["response", "isolation", "speakers", "resume", "notify", "settings", "preview", "bridge", "gain", "peak", "delay", "work", "silence", "click", "pause", "tail", "recovery", "finite"]
 let inject: String?
 if arguments.isEmpty || arguments == ["--offline"] {
     inject = nil
@@ -64,9 +64,11 @@ func run(_ mode: Processing) {
     let compressed = Fixtures.render(signal, mode, boost: 18).suffix(4800).map(abs).max()!
     let matches = mode == .b ? loud == compressed : loud > compressed * 1.3
     check(matches && abs(gain - 18) < 0.01, "speakers", gain, "dB")
-    let tone = Fixtures.render(Fixtures.tone(480000), mode, boost: inject == "gain" ? 18 : 12)
-    let loudness = Levels.loudness(tone)
-    check(abs(loudness + 20) <= 1, "gain", loudness, "LUFS")
+    let flatFrequency = mode == .d ? 400.0 : 1000.0
+    let reference = Fixtures.tone(480000, frequency: flatFrequency)
+    let tone = Fixtures.render(reference, mode, boost: inject == "gain" ? 18 : 12)
+    let increase = Levels.loudness(tone) - Levels.loudness(reference)
+    check(abs(increase - 12) <= 1, "gain", increase, "LU")
 
     let burst = Fixtures.tone(12000, amplitude: 0.99)
     var limited = Fixtures.render(burst + [Float](repeating: 0, count: 2400), mode)
@@ -79,7 +81,7 @@ func run(_ mode: Processing) {
     var response = Fixtures.render(pulse, mode)
     if inject == "delay" { response.insert(contentsOf: [Float](repeating: 0, count: 48), at: 0) }
     let lag = Levels.delay(pulse, response) ?? -1
-    check((0...96).contains(lag), "delay", Double(lag), "frames")
+    check(lag == 96, "delay", Double(lag), "frames")
 
     let zeros = [Float](repeating: 0, count: 48000)
     var silent = Fixtures.render(zeros, mode)
@@ -112,9 +114,13 @@ func run(_ mode: Processing) {
 print("\(ProcessInfo.processInfo.operatingSystemVersionString) · offline")
 for mode in Processing.allCases { run(mode) }
 for rate in [48000.0, 44100.0] {
-    let preview = FeatureCheck.preview(outputRate: Int(rate), fault: inject)
-    check(preview.audio, "preview", rate, "Hz")
-    check(preview.isolated, "isolation", rate, "Hz")
+    for (hz, target) in [(90, -3.0), (250, -3.0), (2500, 6.0)] {
+        let gain = Fixtures.response(frequency: Double(hz), rate: Int(rate), inject: inject == "response")
+        check(abs(gain - target) <= 0.5, "response", gain, "dB at \(hz) Hz · D · \(Int(rate)) Hz")
+    }
+    let previews = Processing.allCases.map { FeatureCheck.preview($0, outputRate: Int(rate), fault: inject) }
+    check(previews.allSatisfy(\.audio), "preview", rate, "Hz")
+    check(previews.allSatisfy(\.isolated), "isolation", rate, "Hz")
     check(RecoveryCheck.resume(rate: rate, inject: inject == "resume"), "resume", rate, "Hz")
     check(RecoveryCheck.sustained(rate: rate, inject: inject == "notify") && RecoveryCheck.rebuild(rate: rate), "notify", rate, "Hz")
     let ok = BridgeCheck.simulate(rate: rate, drift: 150, seconds: 5, block: 128, fault: inject)
